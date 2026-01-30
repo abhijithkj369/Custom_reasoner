@@ -1,36 +1,73 @@
-# Custom_reasoner 🧠
+# Local Reasoner (CoT Implementation)
 
-A specialized implementation designed to give Large Language Models (LLMs) a "scratchpad" for thinking. This project forces the AI to slow down and process logic step-by-step before delivering a final answer.
+A local, privacy-focused implementation of "Chain of Thought" reasoning using the Reflexion architecture. This tool wraps a standard LLM (running on Ollama) to force structured reasoning, self-critique, and iterative refinement.
 
-## 📖 The "Scratchpad" Analogy
-Imagine asking a student a complex math problem. 
-* **Standard AI:** The student blabs out the first number that comes to mind. They are fast, but often wrong.
-* **Custom_reasoner:** The student is required to use a **scratchpad**. They must write down "Step 1, Step 2, and Step 3" before they are allowed to speak the answer. 
+## 🧠 Core Architecture
+This project implements a **System 2** thinking process:
+1.  **Draft:** The model attempts a solution.
+2.  **Critique:** The model reviews its own output for logical fallacies or hallucinations.
+3.  **Refine:** The model rewrites the solution based on the critique.
 
-By forcing the AI to "show its work," we make it significantly more accurate and logical.
+## 🛠️ Tech Stack
+* **Engine:** Ollama (Local Inference)
+* **Model:** Llama 3 / Mistral (Configurable)
+* **Language:** Python 3.10+
+* **Dependencies:** `requests`
 
-## 🚀 Project Goals
-The goal of **Custom_reasoner** is to bridge the gap between simple chat and complex reasoning by:
-1. **Enforcing Chain-of-Thought (CoT):** Using strict templates to guide the model's "internal monologue."
-2. **Structuring Thoughts:** Separating the "Thinking Process" from the "Final Result" using tags like `<thinking>` and `<answer>`.
-3. **Improving Accuracy:** Trading a bit of time (compute) for a much higher quality of logic.
+## 🚀 Setup & Usage
 
-## 📂 Folder Structure
-* `main.py` - The entry point for the reasoning engine.
-* `prompts/` - Templates that teach the AI how to think.
-* `utils/` - Helper functions for parsing the AI's "thought" tags.
-
-## 🛠️ Getting Started
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/YOUR_USERNAME/Custom_reasoner.git](https://github.com/YOUR_USERNAME/Custom_reasoner.git)
-Install requirements:
-
+### 1. Prerequisites
+Ensure [Ollama](https://ollama.com) is installed and running.
+```bash
+ollama pull llama3:latest
+2. Installation
 Bash
-pip install -r requirements.txt
-Run a reasoning task:
-
+git clone <your-repo-url>
+cd my-reasoner
+python -m venv venv
+.\venv\Scripts\activate  # Windows
+pip install requests
+3. Running the Reasoner
 Bash
-python main.py
-Built with the goal of making AI more deliberate and reliable.
+python reasoner.py
+📝 Example Output
+User: "I have a 10 gallon jug and a 3 gallon jug..."
 
+System:
+
+🔵 Drafting... (Generates initial attempt)
+
+🟠 Critiquing... "Error: The solution invents a third bucket."
+
+🟢 Refining... (Outputs corrected step-by-step table)
+
+🔮 Future Roadmap
+Implement Tree of Thoughts (ToT)
+
+Add Tool Use (Calculator/Python REPL)
+
+
+---
+
+### 2. What's Next? (The Roadmap)
+
+Since you have conquered the "Logic Wrapper," you are ready to solve the specific problem we just saw: **LLMs are bad at math.**
+
+Here are the three paths you can take next, ranked by difficulty:
+
+#### Path A: The "Code Interpreter" (Recommended)
+* **The Concept:** Instead of asking the model to *calculate* `10 - 3`, you ask it to *write Python code* to calculate it. Your script then runs that code and gives the answer back to the model.
+* **Why:** This solves the "Hallucination" problem instantly. The model becomes the architect; Python becomes the builder.
+* **New Skill:** Function Calling / Tool Use.
+
+#### Path B: Tree of Thoughts (ToT)
+* **The Concept:** Instead of one linear draft, your script forces the model to generate **3 different starting steps**. It scores them, picks the best one, and branches out from there.
+* **Why:** This is how AlphaGo works. It explores possible futures before committing.
+* **New Skill:** Search Algorithms (BFS/DFS) applied to text.
+
+#### Path C: The Fine-Tune
+* **The Concept:** You create a dataset of 500 perfect "Jug Problems" (Reasoning Traces) and train a Llama 3 model to think this way natively, without the Python wrapper.
+* **Why:** You own the weights. The model becomes a specialist.
+* **New Skill:** LoRA / PEFT (Parameter Efficient Fine-Tuning).
+
+**Which of these sounds like your next challenge?** (I recommend **Path A** as it adds massive power to your current system).

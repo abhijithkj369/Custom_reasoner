@@ -1,9 +1,10 @@
 import requests
 import json
-import re  # New library for text patterns
+import re
 
+# Configuration
 OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL_NAME = "llama3" # Keep this as the model that worked for you
+MODEL_NAME = "llama3:latest"  # Ensure this matches your installed model exactly!
 
 def query_ollama(prompt):
     payload = {
@@ -11,82 +12,82 @@ def query_ollama(prompt):
         "prompt": prompt,
         "stream": False,
         "options": {
-            "temperature": 0.0  # <--- ADD THIS. Makes the model deterministic.
+            "temperature": 0.2  # Low temperature for logical consistency
         }
     }
     try:
         response = requests.post(OLLAMA_URL, json=payload)
-        response.raise_for_status()
+        if response.status_code != 200:
+            return f"Error: {response.status_code} - {response.text}"
         return response.json()['response']
-    except Exception as e:
-        return f"Error: {e}"
+    except requests.exceptions.RequestException as e:
+        return f"Connection Error: {e}"
 
-def parse_response(raw_text):
-    """
-    Splits the raw text into 'Thinking' and 'Answer'
-    """
-    # We look for content inside <thinking> tags
-    think_pattern = r"<thinking>(.*?)</thinking>"
-    
-    match = re.search(think_pattern, raw_text, re.DOTALL)
-    
-    if match:
-        # If we found tags, extract the thought
-        thought_process = match.group(1).strip()
-        # The answer is everything AFTER the closing tag
-        final_answer = raw_text.split("</thinking>")[-1].strip()
-    else:
-        # Fallback if the model forgot the tags
-        thought_process = "No reasoning trace found."
-        final_answer = raw_text
-        
-    return thought_process, final_answer
+# --- The 3 Steps of Reflexion ---
 
-# --- Main Application Loop ---
+def step_1_draft(user_input):
+    print("\n🔵 Step 1: Drafting initial solution...")
+    prompt = f"""
+    You are a logic puzzle solver. 
+    Solve this problem step-by-step. Show your work clearly.
+    
+    Problem: {user_input}
+    """
+    return query_ollama(prompt)
+
+def step_2_critique(user_input, draft_response):
+    print("\n🟠 Step 2: Critiquing the draft...")
+    prompt = f"""
+    You are a strict logic verifier. Review the following solution for errors.
+    
+    Original Problem: {user_input}
+    Proposed Solution: {draft_response}
+    
+    CRITICAL INSTRUCTIONS:
+    1. Did the solution invent objects not in the prompt (like extra buckets)?
+    2. Is the math correct at every step?
+    3. Does the final state match the goal?
+    
+    Output strictly in this format:
+    Critique: [List the errors here. If none, say "The solution is correct."]
+    """
+    return query_ollama(prompt)
+
+def step_3_refine(user_input, draft_response, critique):
+    print("\n🟢 Step 3: Refining the final answer...")
+    prompt = f"""
+    You are an expert editor. Rewrite the solution to be perfect, fixing the errors identified in the critique.
+    
+    Original Problem: {user_input}
+    Flawed Draft: {draft_response}
+    Critique: {critique}
+    
+    Please provide the CORRECTED, step-by-step solution now.
+    """
+    return query_ollama(prompt)
+
+# --- Main Loop ---
 if __name__ == "__main__":
-    print(f"--- Local Reasoner ({MODEL_NAME}) ---")
+    print(f"--- Self-Correcting Reasoner ({MODEL_NAME}) ---")
     print("Type 'exit' to quit.\n")
 
     while True:
         user_input = input("You: ")
         if user_input.lower() == "exit":
             break
-            
-        # The System Prompt
-        # The System Prompt - Version 2 (Structured)
-        # The System Prompt - Version 3 (Few-Shot)
-        system_instruction = """
-        You are a precise logic engine. You solve problems by tracking physical states.
         
-        RULES:
-        1. You can ONLY use the objects given in the prompt. Do not invent buckets or containers.
-        2. You can ONLY perform valid actions (Fill, Empty, Pour from A to B).
+        # 1. Draft
+        draft = step_1_draft(user_input)
         
-        EXAMPLE FORMAT:
-        <thinking>
-        Action 1: Fill the 5-gallon jug.
-        State: Jug A (5gal) = 5, Jug B (3gal) = 0
-        Check: Goal is 4. Not met.
+        # 2. Critique
+        critique = step_2_critique(user_input, draft)
+        print(f"   (Critique: {critique[:100]}...)") # Preview the critique
         
-        Action 2: Pour Jug A into Jug B until B is full.
-        State: Jug A = 2 (5-3), Jug B = 3
-        Check: Goal is 4. Not met.
-        </thinking>
-        [Final Answer]
-        """
+        # 3. Refine (only if errors were found, but for now we always refine to be safe)
+        final_answer = step_3_refine(user_input, draft, critique)
         
-        full_prompt = f"{system_instruction}\n\nUser Question: {user_input}"
-        
-        print("\nThinking...", end="", flush=True)
-        raw_response = query_ollama(full_prompt)
-        
-        # This is where the magic happens: Separation
-        thought, answer = parse_response(raw_response)
-        
-        # Clear the "Thinking..." text
-        print("\r" + " " * 20 + "\r", end="") 
-
-        # Display the output cleanly
-        print(f"\n🧠 INTERNAL THOUGHT:\n{'-'*20}\n{thought}\n{'-'*20}")
-        print(f"\n📢 FINAL ANSWER:\n{answer}\n")
-        print("="*50)
+        print("\n" + "="*40)
+        print("📢 FINAL REFINED ANSWER:")
+        print("="*40)
+        print(final_answer)
+        print("\n")
